@@ -1,0 +1,27 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tinchobot-security-lab
+resources:
+  - ../base
+  - demo.yaml
+patches:
+  - target: {kind: Deployment, name: verifier}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: TSL_DEMO_URL, value: "http://demo:8080"}
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: TSL_IDENTITY_DEMO_OWNER, value: "demo-owner"}
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: {name: TSL_IDENTITY_DEMO_OTHER, value: "demo-other"}
+  - target: {kind: NetworkPolicy, name: verifier-boundary}
+    patch: |-
+      - op: add
+        path: /spec/egress/-
+        value:
+          to:
+            - podSelector:
+                matchLabels: {app: security-demo}
+          ports: [{protocol: TCP, port: 8080}]

@@ -1,0 +1,14 @@
+.git
+.env*
+.artex.env
+secrets
+state
+reports
+artifacts
+.qa
+.venv
+vendor
+**/__pycache__
+*.mp4
+*.mov
+docs/video/rendered

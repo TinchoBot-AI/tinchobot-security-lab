@@ -1,0 +1,50 @@
+name: tinchobot-security-lab
+services:
+  verifier:
+    image: ghcr.io/tinchobot-ai/tinchobot-security-lab:0.1.0
+    build: .
+    ports: ["127.0.0.1:8787:8787"]
+    environment:
+      TSL_DEMO_URL: http://demo:8080
+      TSL_IDENTITY_DEMO_OWNER: demo-owner
+      TSL_IDENTITY_DEMO_OTHER: demo-other
+    volumes:
+      - state:/data/state
+      - reports:/data/reports
+    networks: [app, demo]
+    read_only: true
+    tmpfs: ["/tmp:size=32m,noexec,nosuid"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    mem_limit: 384m
+    cpus: 1
+    pids_limit: 96
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD,python,-c,"import urllib.request;urllib.request.urlopen('http://127.0.0.1:8787/healthz',timeout=3).read()"]
+      interval: 30s
+      timeout: 4s
+      retries: 3
+  demo:
+    profiles: [demo]
+    image: ghcr.io/tinchobot-ai/tinchobot-security-lab:0.1.0
+    command: [python,/app/fixtures/server.py]
+    networks: [demo]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    pids_limit: 24
+    restart: unless-stopped
+networks:
+  app:
+    ipam:
+      config: [{subnet: "${TSL_APP_SUBNET:-198.19.240.0/24}"}]
+  demo:
+    internal: true
+    ipam:
+      config: [{subnet: "${TSL_DEMO_SUBNET:-198.19.241.0/24}"}]
+volumes:
+  state: {}
+  reports: {}

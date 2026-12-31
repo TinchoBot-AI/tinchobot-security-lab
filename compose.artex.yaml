@@ -1,0 +1,118 @@
+# Optional, separate project. Run the core demo first so its reports volume exists.
+name: tinchobot-security-lab-artex
+services:
+  boundary:
+    build: {context: ., dockerfile: optional/artex/Dockerfile.guard}
+    image: tinchobot-security-lab-guard:0.1.0
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      CACHE_IP: 198.19.243.4
+      MODEL_IP: 198.19.243.5
+      DB_IP: 198.19.243.3
+    ports: ["127.0.0.1:8788:8787"]
+    networks:
+      private: {ipv4_address: 198.19.243.2}
+    healthcheck:
+      test: [CMD,test,-f,/tmp/guard-ready]
+      interval: 2s
+      timeout: 1s
+      retries: 10
+    mem_limit: 64m
+  db:
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    environment:
+      POSTGRES_USER: artex
+      POSTGRES_DB: artex
+      POSTGRES_PASSWORD: ${AR_PG_PASSWORD:?Run optional/artex/init.py first}
+    networks:
+      private: {ipv4_address: 198.19.243.3}
+    volumes: [artex-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL,pg_isready -U artex -d artex]
+      interval: 3s
+      retries: 20
+    mem_limit: 256m
+  cache:
+    image: ghcr.io/tinchobot-ai/tinchobot-security-lab:0.1.0
+    command: [python,/opt/module/cache.py]
+    volumes:
+      - ./optional/artex:/opt/module:ro
+      - core-reports:/reports:ro
+    networks:
+      private: {ipv4_address: 198.19.243.4}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+  model:
+    image: ghcr.io/tinchobot-ai/tinchobot-security-lab:0.1.0
+    command: [python,/opt/module/gateway.py]
+    volumes:
+      - ./optional/artex:/opt/module:ro
+      - model-state:/data/state
+    environment:
+      AR_PROVIDER_KEY: ${AR_PROVIDER_KEY:-}
+      AR_MODEL: ${AR_MODEL:-}
+      AR_BUDGET_USD: ${AR_BUDGET_USD:-0}
+      AR_INPUT_PER_MILLION: ${AR_INPUT_PER_MILLION:-0}
+      AR_OUTPUT_PER_MILLION: ${AR_OUTPUT_PER_MILLION:-0}
+    networks:
+      private: {ipv4_address: 198.19.243.5}
+      provider: {}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+  artex:
+    build: {context: ., dockerfile: optional/artex/Dockerfile}
+    image: tinchobot-security-lab-artex:3cb06383
+    network_mode: service:boundary
+    depends_on:
+      boundary: {condition: service_healthy}
+      db: {condition: service_healthy}
+    cap_drop: [ALL]
+    cap_add: [SETUID,SETGID,CHOWN,FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp:size=256m,nosuid"]
+    volumes: [artex-keys:/app/keys,artex-data:/app/data]
+    environment:
+      ARTEX_PG_HOST: 198.19.243.3
+      ARTEX_PG_PORT: 5432
+      ARTEX_PG_USER: artex
+      ARTEX_PG_PASSWORD: ${AR_PG_PASSWORD:?Run optional/artex/init.py first}
+      ARTEX_PG_DBNAME: artex
+      ARTEX_PG_SSLMODE: disable
+      ARTEX_JWT_KEY_DIR: /app/keys
+      ARTEX_SKILL_DIR: /app/skills
+      ARTEX_UPDATE_CHECK: 0
+      ARTEX_UNTRUSTED_BOUNDARY: 1
+      ARTEX_NOISE_PROFILE: quiet
+      ARTEX_LLM_PROVIDER: openai-responses
+      ARTEX_LLM_MODEL: ${AR_MODEL:-disabled}
+      ARTEX_LLM_BASE_URL: http://198.19.243.5:8891/v1
+      ARTEX_LLM_PRIVATE_ENDPOINTS: 198.19.243.5:8891
+      ARTEX_LLM_STREAM: "false"
+      ARTEX_TASK_BUDGET_TURNS: 12
+      ARTEX_INTENT_BUDGET_TURNS: 6
+      OPENAI_API_KEY: local-gateway-placeholder-not-a-credential
+    mem_limit: 1536m
+    pids_limit: 128
+networks:
+  private:
+    internal: true
+    ipam:
+      config: [{subnet: 198.19.243.0/24}]
+  provider:
+    ipam:
+      config: [{subnet: 198.19.244.0/24}]
+volumes:
+  core-reports: {external: true, name: tinchobot-security-lab_reports}
+  artex-db: {}
+  artex-keys: {}
+  artex-data: {}
+  model-state: {}

@@ -1,0 +1,16 @@
+{
+  "name": "Contratos de lectura · datos ficticios",
+  "target": "https://your-app.example/",
+  "authorized": false,
+  "paths": ["/"],
+  "path_prefixes": ["/"],
+  "identities": {"owner": "TSL_IDENTITY_OWNER", "other": "TSL_IDENTITY_OTHER"},
+  "api_checks": [
+    {"name": "Propietario puede leer el registro ficticio", "path": "/api/orders/FIXTURE_ID", "identity": "owner", "expect": "ok"},
+    {"name": "Otro cliente no puede leerlo", "path": "/api/orders/FIXTURE_ID", "identity": "other", "expect": "deny"},
+    {"name": "Sin sesión no se puede leer", "path": "/api/orders/FIXTURE_ID", "identity": "anonymous", "expect": "deny"},
+    {"name": "Cuenta de pago enmascarada", "path": "/api/profile", "identity": "owner", "expect": "masked", "json_path": "iban"}
+  ],
+  "max_requests": 20,
+  "max_pages": 2
+}

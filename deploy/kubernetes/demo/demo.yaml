@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: security-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: security-demo}
+  template:
+    metadata:
+      labels: {app: security-demo}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: demo
+          image: ghcr.io/tinchobot-ai/tinchobot-security-lab:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: [python, /app/fixtures/server.py]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 16Mi}
+            limits: {cpu: 250m, memory: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo
+spec:
+  selector: {app: security-demo}
+  ports: [{port: 8080, targetPort: 8080}]

@@ -1,0 +1,16 @@
+{
+  "name": "Tienda demo · ficticia",
+  "target": "http://demo:8080/",
+  "authorized": true,
+  "paths": ["/", "/secure"],
+  "path_prefixes": ["/"],
+  "allow_private_hosts": ["demo"],
+  "crawl": false,
+  "max_requests": 12,
+  "max_pages": 4,
+  "identities": {"owner": "TSL_IDENTITY_DEMO_OWNER", "other": "TSL_IDENTITY_DEMO_OTHER"},
+  "api_checks": [
+    {"name": "Otro cliente no lee el pedido", "path": "/api/orders/demo-a", "identity": "other", "expect": "deny"},
+    {"name": "Campo enmascarado", "path": "/api/profile", "identity": "owner", "expect": "masked", "json_path": "iban"}
+  ]
+}

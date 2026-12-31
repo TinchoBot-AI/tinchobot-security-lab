@@ -1,0 +1,12 @@
+{
+  "name": "Mi aplicación",
+  "target": "https://your-app.example/",
+  "authorized": false,
+  "paths": ["/", "/login"],
+  "path_prefixes": ["/"],
+  "crawl": false,
+  "max_requests": 30,
+  "max_pages": 12,
+  "timeout_seconds": 8,
+  "max_seconds": 120
+}

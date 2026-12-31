@@ -1,0 +1,49 @@
+# Optional alternative to the dashboard's scheduler. Suspended intentionally.
+# Create ConfigMap scan-scope with your reviewed my-site.json first.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: security-lab-daily
+  namespace: tinchobot-security-lab
+spec:
+  suspend: true
+  schedule: "0 9 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 330
+      template:
+        metadata:
+          labels: {app: verifier}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: verifier
+              image: ghcr.io/tinchobot-ai/tinchobot-security-lab:0.1.0
+              command: [python,-m,securitylab,scan,--config,/scope/my-site.json]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 100m, memory: 64Mi}
+                limits: {cpu: "1", memory: 384Mi}
+              volumeMounts:
+                - {name: scope, mountPath: /scope, readOnly: true}
+                - {name: data, mountPath: /data}
+          volumes:
+            - name: scope
+              configMap: {name: scan-scope}
+            - name: data
+              persistentVolumeClaim: {claimName: security-lab-data}

@@ -1,0 +1,17 @@
+TinchoBot Security Lab
+Copyright (c) 2026 TinchoBot AI contributors.
+
+Original verification dashboard, scope controls, HTTP client, reports and deployment
+recipes are licensed under AGPL-3.0-only; see LICENSE.
+
+The optional ARTEX application is a separate upstream program:
+  https://github.com/IOCsec/ARTEX
+  source revision 3cb06383fd99ffe7686abe1d375de11da7cfad54
+  GNU Affero General Public License v3.0
+  upstream release namespace at the inspected revision: BaaRai/ARTEX.
+Its source and license are retained in optional local builds. No upstream source
+tree, client-specific data, credentials or application audit evidence is bundled
+in this repository. Attribution does not imply upstream endorsement.
+
+TinchoBot branding identifies this distribution. This license does not grant
+trademark rights or permission to imply endorsement.
