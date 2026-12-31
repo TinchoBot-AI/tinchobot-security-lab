@@ -14,6 +14,16 @@ kubectl --context TU-CONTEXTO-DEV -n tinchobot-security-lab port-forward --addre
 
 Abrí http://127.0.0.1:8787 y probá la tienda. Para destinos propios sin fixture aplicá `deploy/kubernetes/base`. La imagen pública se publica con el tag de versión. Alternativa local: `docker build -t ghcr.io/tinchobot-ai/tinchobot-security-lab:0.1.0 .` y cargala en tu clúster de pruebas según su herramienta.
 
+Podés instalar **compilando desde el código**, sin acceso a ningún registro de imágenes. Por ejemplo, en un clúster Kind propio ya creado:
+
+```sh
+docker build -t ghcr.io/tinchobot-ai/tinchobot-security-lab:0.1.0 .
+kind load docker-image ghcr.io/tinchobot-ai/tinchobot-security-lab:0.1.0 --name TU-CLUSTER-KIND
+kubectl --context kind-TU-CLUSTER-KIND apply -k deploy/kubernetes/demo
+```
+
+Para ARTEX, después de generar su configuración, construí sus dos imágenes con `docker compose -f compose.artex.yaml --env-file .artex.env build` y cargá también `ghcr.io/tinchobot-ai/tinchobot-security-lab-artex:0.1.0` y `ghcr.io/tinchobot-ai/tinchobot-security-lab-guard:0.1.0` con `kind load docker-image`. En un proveedor gestionado, publicá esas mismas construcciones en tu registro autorizado y ajustá los nombres `image` de los manifiestos. No agregues credenciales de otro proyecto.
+
 Para obtener la clave privada sin guardarla en logs:
 
 ```sh
