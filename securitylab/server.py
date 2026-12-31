@@ -62,7 +62,7 @@ def serve(host='127.0.0.1',port=8787,state='state',reports='reports'):
             return hostname in allowed
         def authorized(self):
             given=self.headers.get('Authorization','')
-            return hmac.compare_digest(given,'Bearer '+key)
+            return hmac.compare_digest(given.encode('utf-8'),('Bearer '+key).encode('utf-8'))
         def do_GET(self):
             path=urlsplit(self.path).path
             if path=='/healthz':self.send(200,{'ok':True,'version':__version__});return

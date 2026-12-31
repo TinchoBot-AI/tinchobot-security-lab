@@ -48,6 +48,31 @@ def provider(payload,key):
   raw=r.read(2*1024*1024+1)
   if len(raw)>2*1024*1024:raise Denied('Respuesta demasiado grande.')
   json.loads(raw);return raw
+def prepare_request(request,model):
+ if not isinstance(request,dict):raise Denied('JSON inválido.')
+ # Do not let an agent reference a stored prompt, file, conversation or hosted
+ # tool whose expanded input would escape the byte-based budget reservation.
+ allowed={'input','instructions','tools','tool_choice','reasoning','text','temperature','top_p','parallel_tool_calls','max_output_tokens'}
+ clean={k:v for k,v in request.items()if k in allowed}
+ def inspect(value):
+  if isinstance(value,dict):
+   if any(k in value for k in ('file_id','file_data','file_url','image_url','image_file','conversation','prompt')):raise Denied('Solo texto y funciones locales.')
+   if value.get('type') not in (None,'message','input_text','function_call','function_call_output','reasoning'):raise Denied('Tipo de entrada no admitido.')
+   # Opaque reasoning may be supplied by the preceding response, never a stored
+   # provider-side item reference. Its encrypted text is included in the budget.
+   if value.get('type')=='reasoning':value.pop('id',None)
+   for child in value.values():inspect(child)
+  elif isinstance(value,list):
+   for child in value:inspect(child)
+ inspect(clean.get('input'))
+ if not isinstance(clean.get('input'),(str,list)):raise Denied('Entrada de texto requerida.')
+ tools=clean.get('tools',[])
+ if not isinstance(tools,list) or any(not isinstance(t,dict) or t.get('type')!='function'for t in tools):raise Denied('Solo esquemas de funciones locales.')
+ clean['model']=model;clean['stream']=False;clean['store']=False
+ clean['max_output_tokens']=min(1500,max(16,int(clean.get('max_output_tokens',1500))))
+ payload=json.dumps(clean).encode()
+ if len(payload)>65536:raise Denied('Entrada fuera del límite.')
+ return payload,clean['max_output_tokens']
 def serve():
  state=Path('/data/state');state.mkdir(parents=True,exist_ok=True)
  ledger=Ledger(state/'ai-budget.sqlite3',os.environ.get('AR_BUDGET_USD','0'),os.environ.get('AR_INPUT_PER_MILLION','0'),os.environ.get('AR_OUTPUT_PER_MILLION','0'))
@@ -62,15 +87,8 @@ def serve():
     n=int(self.headers.get('Content-Length','0'))
     if not 0<n<=65536:raise Denied('Entrada fuera del límite.')
     request=json.loads(self.rfile.read(n))
-    if not isinstance(request,dict):raise Denied('JSON inválido.')
-    request['model']=model;request['stream']=False;request['store']=False
-    request['max_output_tokens']=min(1500,max(16,int(request.get('max_output_tokens',1500))))
-    request.pop('background',None);request.pop('previous_response_id',None)
-    # Native hosted tools are not enabled. ARTEX may supply local function schemas.
-    if any(t.get('type')!='function'for t in request.get('tools',[])):raise Denied('Solo esquemas de funciones locales.')
-    payload=json.dumps(request).encode()
-    if len(payload)>65536:raise Denied('Entrada fuera del límite.')
-    rid=ledger.reserve(len(payload),request['max_output_tokens'])
+    payload,output=prepare_request(request,model)
+    rid=ledger.reserve(len(payload),output)
     raw=provider(payload,key);ledger.finish(rid,'completed')
     self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw)
    except Exception:

@@ -16,7 +16,7 @@ Comprobado localmente el 31 de diciembre de 2026:
 
 | Prueba | Resultado |
 |---|---|
-| Python 3.12 en macOS ARM64 | 34 pruebas aprobadas |
+| Python 3.12 en macOS ARM64 | 36 pruebas aprobadas |
 | Docker ARM64, demo real | 4 lecturas, 7 hallazgos, 2 contratos, 3 exportaciones |
 | Panel en Chrome, escritorio y 390 px | Inicio, resultados y tabla de evidencias revisados |
 | Kubernetes local Kind 1.36.1 | PVC, dos Deployments, Service, informe con el mismo resultado |
