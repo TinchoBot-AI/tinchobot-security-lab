@@ -14,6 +14,6 @@ Checks include defensive headers, password form markup and explicit GET-only API
 
 Completed means the configured route finished, not that the whole application is secure. Partial means coverage is missing. This is not a full penetration test or security certification. Only include endpoints known to be safe to read.
 
-[Spanish documentation](README.md) · [Native installation](docs/NATIVE.md) · [Kubernetes](docs/KUBERNETES.md) · [Optional isolated ARTEX](docs/ARTEX.md) · [Video](https://github.com/TinchoBot-AI/tinchobot-security-lab/releases/download/v0.1.0/tinchobot-security-lab-tutorial.mp4)
+[Spanish documentation](README.md) · [Native installation](docs/NATIVE.md) · [Kubernetes](docs/KUBERNETES.md) · [Optional isolated ARTEX](docs/ARTEX.md) · [Video on YouTube (Spanish)](https://youtu.be/tXtWURoKJnY)
 
 AGPL-3.0-only. ARTEX is an independent AGPL project, compiled from a pinned public revision. No customer data or credentials are bundled.
