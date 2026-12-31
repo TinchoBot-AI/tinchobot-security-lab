@@ -54,4 +54,4 @@ Este aislamiento reduce el alcance del ejecutor; no convierte una vulnerabilidad
 docker compose -f compose.artex.yaml --env-file .artex.env down
 ```
 
-Conserva su base, claves y libro de consumo. No uses `-v` para reiniciar presupuestos. No instala tareas periódicas ni se conecta a tus sitios. En Kubernetes, seguí las condiciones explícitas de KUBERNETES.md; esta versión no afirma haber calificado ARTEX para cualquier CNI.
+Conserva su base, claves y libro de consumo. No uses `-v` para reiniciar presupuestos. No instala tareas periódicas ni se conecta a tus sitios. Para Kubernetes hay manifiestos separados y una comprobación real del ejecutor: seguí KUBERNETES.md. No se afirma haber calificado cualquier CNI.

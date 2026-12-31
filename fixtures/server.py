@@ -1,6 +1,7 @@
 """Synthetic local application. No database, messages, customer data or AI."""
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import json
+import os
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -24,4 +25,4 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(('<!doctype html><meta charset="utf-8"><title>Tienda Demo</title>'+body).encode())
 
 
-if __name__=='__main__':ThreadingHTTPServer(('0.0.0.0',8080),Handler).serve_forever()
+if __name__=='__main__':ThreadingHTTPServer((os.environ.get('TSL_FIXTURE_HOST','127.0.0.1'),8080),Handler).serve_forever()

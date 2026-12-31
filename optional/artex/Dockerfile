@@ -20,6 +20,8 @@ ARG TARGETARCH
 RUN ARTEX_SKIP_FRONTEND=1 ARTEX_SKIP_NPM_CI=1 ARTEX_COMPRESS=0 ARTEX_OUTPUT=/out/artex ARTEX_BUILD_VERSION=3cb06383-security-lab bash ./build.sh --target "${TARGETOS:-linux}/${TARGETARCH:-amd64}"
 
 FROM python:3.12-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+LABEL org.opencontainers.image.source="https://github.com/TinchoBot-AI/tinchobot-security-lab" \
+      org.opencontainers.image.licenses="AGPL-3.0-only"
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl jq bash iproute2 \
     && rm -rf /var/lib/apt/lists/* && find / -xdev -perm /6000 -type f -exec chmod a-s {} +
 WORKDIR /app

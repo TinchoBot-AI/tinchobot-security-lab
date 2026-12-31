@@ -11,18 +11,25 @@ import sqlite3
 import time
 import urllib.request
 import uuid
+from contextlib import contextmanager
 
 class Denied(ValueError):pass
 class Ledger:
  def __init__(self,path,cap,inp,out):
   self.path=str(path);self.cap=float(cap);self.inp=float(inp);self.out=float(out)
-  with sqlite3.connect(self.path)as d:d.execute('CREATE TABLE IF NOT EXISTS calls(id TEXT PRIMARY KEY,reserved REAL,status TEXT,at REAL)')
+  with self.db()as d:d.execute('CREATE TABLE IF NOT EXISTS calls(id TEXT PRIMARY KEY,reserved REAL,status TEXT,at REAL)')
+ @contextmanager
+ def db(self):
+  d=sqlite3.connect(self.path,timeout=10)
+  try:
+   with d:yield d
+  finally:d.close()
  def reserve(self,byte_count,output):
   if not 0<self.cap<=1000 or not self.inp>0 or not self.out>0:raise Denied('IA apagada o tarifas no configuradas.')
   # 1 token / UTF-8 byte is deliberately conservative, plus protocol overhead.
   cost=((byte_count+4096)*self.inp+output*self.out)/1_000_000
   rid=str(uuid.uuid4())
-  with sqlite3.connect(self.path,timeout=10)as d:
+  with self.db()as d:
    d.execute('BEGIN IMMEDIATE')
    if d.execute("SELECT 1 FROM calls WHERE status IN ('reserved','uncertain')").fetchone():raise Denied('Hay un intento pendiente o incierto. No se repetirá.')
    total,count=d.execute('SELECT COALESCE(SUM(reserved),0),COUNT(*) FROM calls').fetchone()
@@ -30,7 +37,7 @@ class Ledger:
    d.execute('INSERT INTO calls VALUES(?,?,?,?)',(rid,cost,'reserved',time.time()))
   return rid
  def finish(self,rid,status):
-  with sqlite3.connect(self.path)as d:d.execute("UPDATE calls SET status=? WHERE id=? AND status='reserved'",(status,rid))
+  with self.db()as d:d.execute("UPDATE calls SET status=? WHERE id=? AND status='reserved'",(status,rid))
 def provider(payload,key):
  req=urllib.request.Request('https://api.openai.com/v1/responses',data=payload,headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'})
  # No provider-controlled URL, redirects or retry adapter.

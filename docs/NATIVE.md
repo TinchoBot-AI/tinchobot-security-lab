@@ -36,7 +36,7 @@ export TSL_IDENTITY_DEMO_OTHER=demo-other
 python -m securitylab serve
 ```
 
-En Windows reemplazá cada `export NOMBRE=valor` por `$env:NOMBRE='valor'`. Usá solo las credenciales ficticias del ejemplo. La demo nativa escucha en 8080; preferí Docker si querés que no sea accesible desde la red local.
+En Windows reemplazá cada `export NOMBRE=valor` por `$env:NOMBRE='valor'`. Usá solo las credenciales ficticias del ejemplo. La demo nativa escucha solo en loopback, puerto 8080; dentro de los contenedores se habilita su interfaz de red aislada.
 
 ## CLI y automatización
 

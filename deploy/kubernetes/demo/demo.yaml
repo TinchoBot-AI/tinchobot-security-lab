@@ -21,6 +21,7 @@ spec:
           image: ghcr.io/tinchobot-ai/tinchobot-security-lab:0.1.0
           imagePullPolicy: IfNotPresent
           command: [python, /app/fixtures/server.py]
+          env: [{name: TSL_FIXTURE_HOST, value: "0.0.0.0"}]
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

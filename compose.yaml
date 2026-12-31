@@ -30,6 +30,8 @@ services:
     profiles: [demo]
     image: ghcr.io/tinchobot-ai/tinchobot-security-lab:0.1.0
     command: [python,/app/fixtures/server.py]
+    environment:
+      TSL_FIXTURE_HOST: 0.0.0.0
     networks: [demo]
     read_only: true
     cap_drop: [ALL]

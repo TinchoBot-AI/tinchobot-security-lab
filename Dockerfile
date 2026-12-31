@@ -9,6 +9,7 @@ WORKDIR /app
 COPY securitylab ./securitylab
 COPY fixtures ./fixtures
 COPY examples ./examples
+COPY optional/artex/cache.py optional/artex/gateway.py ./optional/artex/
 COPY LICENSE NOTICE ./
 USER 10001:10001
 EXPOSE 8787

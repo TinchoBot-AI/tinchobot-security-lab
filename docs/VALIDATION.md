@@ -20,7 +20,7 @@ Comprobado localmente el 31 de diciembre de 2026:
 | Docker ARM64, demo real | 4 lecturas, 7 hallazgos, 2 contratos, 3 exportaciones |
 | Panel en Chrome, escritorio y 390 px | Inicio, resultados y tabla de evidencias revisados |
 | Kubernetes local Kind 1.36.1 | PVC, dos Deployments, Service, informe con el mismo resultado |
-| ARTEX opcional ARM64 | Compilación pública fijada, arranque y autocomprobación nativa; ejecutor UID 10001 bloqueado frente a base, Internet, host, backend local y claves |
+| ARTEX opcional Docker + Kubernetes ARM64 | Compilación pública fijada, arranque y autocomprobación nativa; ejecutor UID 10001 bloqueado frente a base, Internet, host, backend local y claves |
 | Caché/pasarela ARTEX | Alcanzables por el ejecutor; la IA permanece apagada y no se probó inferencia paga |
 | Modelos pagos durante la validación | 0 llamadas |
 | Video | 1080p, narración española, subtítulos; 3 min 16 s |

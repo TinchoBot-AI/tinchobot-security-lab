@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Service
+metadata: {name: artex-db}
+spec:
+  selector: {app: artex-db}
+  ports: [{port: 5432, targetPort: 5432}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: evidence-cache}
+spec:
+  selector: {app: evidence-cache}
+  ports: [{port: 8890, targetPort: 8890}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: model-gateway}
+spec:
+  selector: {app: model-gateway}
+  ports: [{port: 8891, targetPort: 8891}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: artex}
+spec:
+  selector: {app: artex}
+  ports: [{port: 8787, targetPort: 8787}]

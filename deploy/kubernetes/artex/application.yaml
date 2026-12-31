@@ -1,0 +1,116 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: artex}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: artex}}
+  template:
+    metadata: {labels: {app: artex}}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: true
+      securityContext: {seccompProfile: {type: RuntimeDefault}}
+      initContainers:
+        - name: prepare-data
+          image: ghcr.io/tinchobot-ai/tinchobot-security-lab-guard:0.1.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - -c
+            - |
+              import os
+              os.chown('/data',0,0);os.chmod('/data',0o755)
+              os.makedirs('/data/keys',mode=0o700,exist_ok=True)
+              os.chown('/data/keys',0,0);os.chmod('/data/keys',0o700)
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL], add: [CHOWN,FOWNER]}
+          resources:
+            requests: {cpu: 20m, memory: 16Mi}
+            limits: {cpu: 250m, memory: 64Mi}
+          volumeMounts: [{name: data, mountPath: /data}]
+        - name: network-boundary
+          image: ghcr.io/tinchobot-ai/tinchobot-security-lab-guard:0.1.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: GUARD_INIT_ONLY, value: "1"}
+            - {name: CACHE_IP, value: "$(EVIDENCE_CACHE_SERVICE_HOST)"}
+            - {name: MODEL_IP, value: "$(MODEL_GATEWAY_SERVICE_HOST)"}
+            - {name: DB_IP, value: "$(ARTEX_DB_SERVICE_HOST)"}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL], add: [NET_ADMIN]}
+          resources:
+            requests: {cpu: 50m, memory: 16Mi}
+            limits: {cpu: 500m, memory: 64Mi}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+        - name: wait-database
+          image: ghcr.io/tinchobot-ai/tinchobot-security-lab-guard:0.1.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - -c
+            - |
+              import os,socket,time
+              for attempt in range(90):
+                try:
+                  socket.create_connection((os.environ['DB_IP'],5432),2).close()
+                  break
+                except OSError:time.sleep(1)
+              else:raise SystemExit('Database not ready')
+          env: [{name: DB_IP, value: "$(ARTEX_DB_SERVICE_HOST)"}]
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 16Mi}
+            limits: {cpu: 250m, memory: 64Mi}
+      containers:
+        - name: artex
+          image: ghcr.io/tinchobot-ai/tinchobot-security-lab-artex:0.1.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: ARTEX_PG_HOST, value: "$(ARTEX_DB_SERVICE_HOST)"}
+            - {name: ARTEX_PG_PORT, value: "5432"}
+            - {name: ARTEX_PG_USER, value: artex}
+            - {name: ARTEX_PG_DBNAME, value: artex}
+            - {name: ARTEX_PG_SSLMODE, value: disable}
+            - name: ARTEX_PG_PASSWORD
+              valueFrom: {secretKeyRef: {name: artex-config, key: AR_PG_PASSWORD}}
+            - {name: ARTEX_JWT_KEY_DIR, value: /app/data/keys}
+            - {name: ARTEX_SKILL_DIR, value: /app/skills}
+            - {name: ARTEX_UPDATE_CHECK, value: "0"}
+            - {name: ARTEX_UNTRUSTED_BOUNDARY, value: "1"}
+            - {name: ARTEX_NOISE_PROFILE, value: quiet}
+            - {name: ARTEX_LLM_PROVIDER, value: openai-responses}
+            - {name: ARTEX_LLM_MODEL, value: disabled}
+            - {name: ARTEX_LLM_BASE_URL, value: "http://$(MODEL_GATEWAY_SERVICE_HOST):8891/v1"}
+            - {name: ARTEX_LLM_PRIVATE_ENDPOINTS, value: "$(MODEL_GATEWAY_SERVICE_HOST):8891"}
+            - {name: ARTEX_LLM_STREAM, value: "false"}
+            - {name: ARTEX_TASK_BUDGET_TURNS, value: "12"}
+            - {name: ARTEX_INTENT_BUDGET_TURNS, value: "6"}
+            - {name: OPENAI_API_KEY, value: local-gateway-placeholder-not-a-credential}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL], add: [SETUID,SETGID,CHOWN,FOWNER]}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "2", memory: 1536Mi}
+          startupProbe:
+            tcpSocket: {port: 8787}
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket: {port: 8787}
+            periodSeconds: 5
+          volumeMounts:
+            - {name: data, mountPath: /app/data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: artex-data}}
+        - {name: tmp, emptyDir: {medium: Memory, sizeLimit: 256Mi}}

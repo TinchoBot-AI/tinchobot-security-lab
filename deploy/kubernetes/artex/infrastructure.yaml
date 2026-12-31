@@ -1,0 +1,138 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: artex-db}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: artex-data}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: model-ledger}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 100Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: artex-db}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: artex-db}}
+  template:
+    metadata: {labels: {app: artex-db}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: postgres
+          image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+          env:
+            - {name: POSTGRES_USER, value: artex}
+            - {name: POSTGRES_DB, value: artex}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: artex-config, key: AR_PG_PASSWORD}}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: "1", memory: 256Mi}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          readinessProbe:
+            exec: {command: [pg_isready,-U,artex,-d,artex]}
+          volumeMounts:
+            - {name: db, mountPath: /var/lib/postgresql/data}
+            - {name: run, mountPath: /var/run/postgresql}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: db, persistentVolumeClaim: {claimName: artex-db}}
+        - {name: run, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: evidence-cache}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: evidence-cache}}
+  template:
+    metadata: {labels: {app: evidence-cache}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: cache
+          image: ghcr.io/tinchobot-ai/tinchobot-security-lab:0.1.0
+          command: [python,/app/optional/artex/cache.py]
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 16Mi}
+            limits: {cpu: 250m, memory: 64Mi}
+          volumeMounts: [{name: evidence, mountPath: /reports, readOnly: true}]
+      volumes:
+        - name: evidence
+          configMap:
+            name: artex-evidence
+            items: [{key: report.json, path: 00000000-0000-4000-8000-000000000001/report.json}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: model-gateway}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: model-gateway}}
+  template:
+    metadata: {labels: {app: model-gateway}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: gateway
+          image: ghcr.io/tinchobot-ai/tinchobot-security-lab:0.1.0
+          command: [python,/app/optional/artex/gateway.py]
+          env:
+            - name: AR_PROVIDER_KEY
+              valueFrom: {secretKeyRef: {name: artex-config, key: AR_PROVIDER_KEY, optional: true}}
+            - name: AR_MODEL
+              valueFrom: {secretKeyRef: {name: artex-config, key: AR_MODEL}}
+            - name: AR_BUDGET_USD
+              valueFrom: {secretKeyRef: {name: artex-config, key: AR_BUDGET_USD}}
+            - name: AR_INPUT_PER_MILLION
+              valueFrom: {secretKeyRef: {name: artex-config, key: AR_INPUT_PER_MILLION}}
+            - name: AR_OUTPUT_PER_MILLION
+              valueFrom: {secretKeyRef: {name: artex-config, key: AR_OUTPUT_PER_MILLION}}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+          volumeMounts: [{name: ledger, mountPath: /data}]
+      volumes: [{name: ledger, persistentVolumeClaim: {claimName: model-ledger}}]

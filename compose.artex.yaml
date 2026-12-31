@@ -3,7 +3,7 @@ name: tinchobot-security-lab-artex
 services:
   boundary:
     build: {context: ., dockerfile: optional/artex/Dockerfile.guard}
-    image: tinchobot-security-lab-guard:0.1.0
+    image: ghcr.io/tinchobot-ai/tinchobot-security-lab-guard:0.1.0
     cap_drop: [ALL]
     cap_add: [NET_ADMIN]
     security_opt: ["no-new-privileges:true"]
@@ -69,7 +69,7 @@ services:
     mem_limit: 128m
   artex:
     build: {context: ., dockerfile: optional/artex/Dockerfile}
-    image: tinchobot-security-lab-artex:3cb06383
+    image: ghcr.io/tinchobot-ai/tinchobot-security-lab-artex:0.1.0
     network_mode: service:boundary
     depends_on:
       boundary: {condition: service_healthy}

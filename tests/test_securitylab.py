@@ -87,7 +87,7 @@ class Fixture(BaseHTTPRequestHandler):
    self.send_response(200);self.send_header('Content-Type','text/plain');self.end_headers()
    for _ in range(10):
     try:self.wfile.write(b'.');self.wfile.flush();time.sleep(.2)
-    except (BrokenPipeError,ConnectionResetError):break
+    except OSError:break
    return
   if self.path=='/api/item':
    data={'id':'fixture-a','private':'DO-NOT-SAVE-THIS'} if self.headers.get('Authorization')=='Bearer owner-token' else []
