@@ -8,7 +8,7 @@ Linux · macOS · Windows · Docker · Kubernetes. Interfaz en español. Sin cla
 
 El núcleo hace comprobaciones de lectura acotadas: cabeceras, transporte, formularios y contratos de permisos de API con cuentas ficticias. Produce **HTML, JSON y SARIF**. El módulo opcional ARTEX analiza evidencia ya obtenida en una red aislada; no recibe acceso directo a tu aplicación.
 
-**[▶ Video de instalación y verificación en YouTube](https://youtu.be/tXtWURoKJnY)** · [Guía paso a paso](docs/QUICKSTART.md) · [Qué comprueba y qué no](docs/COVERAGE.md)
+**[▶ Video de instalación y verificación en YouTube](https://youtu.be/5JMisibZTus)** · [Guía paso a paso](docs/QUICKSTART.md) · [Qué comprueba y qué no](docs/COVERAGE.md)
 
 ## Empezar con Docker
 
